@@ -7,7 +7,7 @@
 
 #define FEN_BUFFER_SIZE 128
 
-static bool parse_fen(const char *fen_str, ChessBoard *board);
+static bool parse_fen(const char **fen_str, ChessBoard *board);
 static bool parse_uint(const char **cursor, unsigned int *value);
 static bool parse_board(const char **cursor, ChessBoard *board);
 static bool parse_castling(const char **cursor, ChessBoard *board);
@@ -34,6 +34,19 @@ bool is_valid_fen_string(const char *fen_str) {
 
 bool fen_loads(ChessBoard *board, const char *fen_str) {
   if (board == NULL || fen_str == NULL) {
+    return false;
+  }
+  ChessBoard parsed_board = create_empty_board();
+  if (!parse_fen(&fen_str, &parsed_board)) {
+    return false;
+  }
+  sync_board_meta_data(&parsed_board);
+  *board = parsed_board;
+  return true;
+}
+
+bool fen_loads_shift(ChessBoard *board, const char **fen_str) {
+  if (board == NULL || fen_str == NULL || *fen_str == NULL) {
     return false;
   }
   ChessBoard parsed_board = create_empty_board();
@@ -100,9 +113,8 @@ bool fen_dump(const ChessBoard *board, FILE *fen_file) {
   return fputs(fen_str, fen_file) >= 0;
 }
 
-// @mine::start
 static void dump_turn(const ChessBoard *board, char *fen_str, size_t *offset) {
-  fen_str[(*offset)++] = (board->meta.current_turn == CHESS_WHITE) ? 'w' : 'b';
+  fen_str[(*offset)++] = (board->meta.turn == CHESS_WHITE) ? 'w' : 'b';
   fen_str[(*offset)] = '\0';
 }
 
@@ -127,52 +139,50 @@ static bool parse_turn(const char **cursor, ChessBoard *board) {
   if (**cursor != 'w' && **cursor != 'b') {
     return false;
   }
-  board->meta.current_turn = (**cursor == 'w') ? CHESS_WHITE : CHESS_BLACK;
+  board->meta.turn = (**cursor == 'w') ? CHESS_WHITE : CHESS_BLACK;
   (*cursor)++;
   return **cursor == ' ';
 }
 
-// @mine::end
+static bool parse_fen(const char **fen_str, ChessBoard *board) {
+  const char **cursor = fen_str;
 
-static bool parse_fen(const char *fen_str, ChessBoard *board) {
-  const char *cursor = fen_str;
-
-  if (!parse_board(&cursor, board)) {
+  if (!parse_board(cursor, board)) {
     return false;
   }
 
-  cursor++; // skip space
-  if (!parse_turn(&cursor, board)) {
+  (*cursor)++; // skip space
+  if (!parse_turn(cursor, board)) {
     return false;
   }
 
-  cursor++; // skip space
-  if (!parse_castling(&cursor, board) || !is_castling_state_consistent(board)) {
+  (*cursor)++; // skip space
+  if (!parse_castling(cursor, board) || !is_castling_state_consistent(board)) {
     return false;
   }
 
-  cursor++; // skip space
-  if (!parse_en_passant(&cursor, board) ||
+  (*cursor)++; // skip space
+  if (!parse_en_passant(cursor, board) ||
       !is_enpassant_state_consistent(board)) {
     return false;
   }
 
-  cursor++; // skip space
-  if (!parse_uint(&cursor, &board->meta.halfmove_clock)) {
+  (*cursor)++; // skip space
+  if (!parse_uint(cursor, &board->meta.halfmove_clock)) {
     return false;
   }
 
-  if (*cursor == ' ') {
-    cursor++; // skip space
+  if (**cursor == ' ') {
+    (*cursor)++; // skip space
   } else {
     return false;
   }
 
-  if (!parse_uint(&cursor, &board->meta.fullmove_number)) {
+  if (!parse_uint(cursor, &board->meta.fullmove_number)) {
     return false;
   }
 
-  return board->meta.fullmove_number > 0 && *cursor == '\0';
+  return board->meta.fullmove_number > 0; //! && *cursor == '\0';
 }
 
 static void dump_board(const ChessBoard *board, char *fen_str, size_t *offset) {

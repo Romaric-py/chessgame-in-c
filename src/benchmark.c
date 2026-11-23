@@ -41,7 +41,7 @@ static void benchmark_minmax(void) {
                              .history_counter =
                                  create_position_history_counter()};
       fen_loads(&board, fen_strs[i]);
-      color = board.meta.current_turn;
+      color = board.meta.turn;
 
       clock_gettime(CLOCK_MONOTONIC, &start);
       minmax_ab(&board, color, color, &ai_move, depth, -INFINITY, INFINITY,

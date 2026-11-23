@@ -13,7 +13,7 @@ unsigned int perft_rec(ChessBoard *board, int depth) {
   MoveList moves;
   init_movelist(&moves);
 
-  generate_legal_moves(board, board->meta.current_turn, false, &moves);
+  generate_legal_moves(board, board->meta.turn, false, &moves);
 
   for (unsigned int i = 0; i < moves.count; i++) {
     MoveReport report =
@@ -37,7 +37,7 @@ unsigned int perft(ChessBoard *board, int depth) {
   unsigned int total_nodes = 0;
   MoveList moves;
   init_movelist(&moves);
-  generate_legal_moves(board, board->meta.current_turn, false, &moves);
+  generate_legal_moves(board, board->meta.turn, false, &moves);
   for (unsigned int i = 0; i < moves.count; i++) {
     MoveReport report =
         make_move(board, moves.moves[i].src, moves.moves[i].dest);

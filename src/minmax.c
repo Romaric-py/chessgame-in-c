@@ -40,7 +40,7 @@ int32_t minmax_ab(ChessBoard *board, ChessColor color_max,
                   int32_t alpha, int32_t beta, GameContext *context) {
   GameStatus status;
   if (depth <= 0 ||
-      is_end_game(board, context, board->meta.current_turn, &status)) {
+      is_end_game(board, context, board->meta.turn, &status)) {
     return evaluate_board(board, color_max, context, depth);
   }
 
@@ -136,7 +136,7 @@ int32_t evaluate_move_ab(ChessBoard *board, ChessColor color_max,
   }
 
   if (depth <= 0 ||
-      is_end_game(board, context, board->meta.current_turn, &status)) {
+      is_end_game(board, context, board->meta.turn, &status)) {
     int32_t score = evaluate_board(board, color_max, context, depth);
     if (context != NULL) {
       decrement_position_history_counter(&context->history_counter,
@@ -195,7 +195,7 @@ int32_t _present_pieces_score(ChessBoard *board, ChessColor color) {
 
 int32_t evaluate_board(ChessBoard *board, ChessColor color_max,
                        GameContext *context, unsigned int depth) {
-  ChessColor to_move = board->meta.current_turn;
+  ChessColor to_move = board->meta.turn;
   ChessColor other = get_opponent_color(color_max);
   GameStatus st = get_game_status(board, to_move, context);
 

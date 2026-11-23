@@ -94,7 +94,7 @@ uint64_t hash_board_state(const ChessBoard *board) {
   }
 
   // Player turn
-  if (board->meta.current_turn == CHESS_WHITE) {
+  if (board->meta.turn == CHESS_WHITE) {
     hash ^= white_turn_hash;
   }
 

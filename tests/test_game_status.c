@@ -243,10 +243,10 @@ void test_repetition_requires_same_side_to_move(void) {
   };
 
   increment_position_history_counter(&context.history_counter, board.meta.hash);
-  board.meta.current_turn = CHESS_BLACK;
+  board.meta.turn = CHESS_BLACK;
   board.meta.hash = hash_board_state(&board);
   increment_position_history_counter(&context.history_counter, board.meta.hash);
-  board.meta.current_turn = CHESS_WHITE;
+  board.meta.turn = CHESS_WHITE;
   board.meta.hash = hash_board_state(&board);
   increment_position_history_counter(&context.history_counter, board.meta.hash);
 

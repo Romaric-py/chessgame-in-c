@@ -21,7 +21,7 @@ static bool has_polyglot_en_passant_capture(const ChessBoard *board) {
   }
 
   Coords target = ENPASSANT_POS(*board);
-  int source_row = (board->meta.current_turn == CHESS_WHITE)
+  int source_row = (board->meta.turn == CHESS_WHITE)
                        ? (int)target.row + 1
                        : (int)target.row - 1;
   if (source_row < 0 || source_row >= BOARD_SIZE) {
@@ -111,7 +111,7 @@ uint64_t compute_polyglot_hash(const ChessBoard *board) {
   }
 
   // Polyglot includes the side-to-move key when White is to move.
-  if (board->meta.current_turn == CHESS_WHITE) {
+  if (board->meta.turn == CHESS_WHITE) {
     hash ^= polyglot_random[780];
   }
 

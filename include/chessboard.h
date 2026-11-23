@@ -57,7 +57,7 @@ typedef struct OneChessColorState {
 typedef struct BoardMetaData {
   EnPassantState enpassant;
   OneChessColorState colors[2];
-  ChessColor current_turn;
+  ChessColor turn;
   unsigned int halfmove_clock; // for the 50-move rule
   unsigned int fullmove_number;
   uint64_t hash; // Zobrist hash of the board state

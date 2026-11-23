@@ -148,7 +148,7 @@ void set_piece(ChessBoard *board, Coords pos, Piece piece) {
 }
 
 void switch_turn(ChessBoard *board) {
-  board->meta.current_turn = get_opponent_color(board->meta.current_turn);
+  board->meta.turn = get_opponent_color(board->meta.turn);
 }
 
 bool is_empty_square(const ChessBoard *board, Coords pos) {
@@ -303,7 +303,7 @@ bool is_enpassant_state_consistent(const ChessBoard *board) {
   unsigned int pawn_row =
       target_pos.row == 2 ? target_pos.row + 1 : target_pos.row - 1;
   Piece pawn = get_piece(board, create_coords(pawn_row, target_pos.col));
-  if (pawn.name != PAWN || pawn.color == board->meta.current_turn) {
+  if (pawn.name != PAWN || pawn.color == board->meta.turn) {
     return false;
   }
 
@@ -335,7 +335,7 @@ static void _init_meta(ChessBoard *board) {
   CASTLE_K(*board, CHESS_BLACK) = true;
 
   board->meta.enpassant.is_active = false;
-  board->meta.current_turn = CHESS_WHITE;
+  board->meta.turn = CHESS_WHITE;
   board->meta.halfmove_clock = 0;
   board->meta.fullmove_number = 1;
   board->meta.hash = hash_board_state(board);
@@ -367,7 +367,7 @@ static void _update_board_hash(ChessBoard *board, Piece piece, Coords pos) {
 
 static void _update_metadata_hash(uint64_t *hash, const BoardMetaData *old_meta,
                                   const BoardMetaData *new_meta) {
-  if (old_meta->current_turn != new_meta->current_turn) {
+  if (old_meta->turn != new_meta->turn) {
     *hash ^= white_turn_hash;
   }
 
