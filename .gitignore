@@ -1,4 +1,6 @@
 /bin/*
-output/*
-data/*
+output/moves.txt
+pieces/
+# the next one is too heavy
+data/book.bin
 tmp*

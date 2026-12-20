@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define BOOK_FILENAME "data/book.bin"
+#define BOOK_FILENAME "data/gm2001.bin"
 
 // Endianness conversions (native GCC / Clang)
 #define SWAP64(x) __builtin_bswap64(x)
@@ -21,9 +21,8 @@ static bool has_polyglot_en_passant_capture(const ChessBoard *board) {
   }
 
   Coords target = ENPASSANT_POS(*board);
-  int source_row = (board->meta.turn == CHESS_WHITE)
-                       ? (int)target.row + 1
-                       : (int)target.row - 1;
+  int source_row = (board->meta.turn == CHESS_WHITE) ? (int)target.row + 1
+                                                     : (int)target.row - 1;
   if (source_row < 0 || source_row >= BOARD_SIZE) {
     return false;
   }

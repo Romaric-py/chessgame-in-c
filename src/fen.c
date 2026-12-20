@@ -32,7 +32,8 @@ bool is_valid_fen_string(const char *fen_str) {
   return fen_loads(&board, fen_str);
 }
 
-// Strict version of fen_loads, it will return false if the fen_str is not fully consumed
+// Strict version of fen_loads, it will return false if the fen_str is not fully
+// consumed
 bool fen_loads(ChessBoard *board, const char *fen_str) {
   if (board == NULL || fen_str == NULL) {
     return false;
@@ -46,7 +47,9 @@ bool fen_loads(ChessBoard *board, const char *fen_str) {
   return true;
 }
 
-// Permissive version of fen_loads, it will return true if the fen_str is partially consumed, and will update the cursor to point to the next character after the parsed FEN string
+// Permissive version of fen_loads, it will return true if the fen_str is
+// partially consumed, and will update the cursor to point to the next character
+// after the parsed FEN string
 bool fen_loads_shift(ChessBoard *board, const char **fen_str) {
   if (board == NULL || fen_str == NULL || *fen_str == NULL) {
     return false;
