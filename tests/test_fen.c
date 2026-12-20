@@ -86,7 +86,7 @@ void test_fen_loads_rejects_invalid_fen(void) {
   CU_ASSERT_FALSE(fen_loads(&board, "8/8/8/8/8/8/8/K6k x - - 0 1"));
   CU_ASSERT_FALSE(fen_loads(&board, "8/8/8/8/8/8/8/K6k w - - -1 1"));
   CU_ASSERT_FALSE(fen_loads(&board, "8/8/8/8/8/8/8/K6k w - - 0 0"));
-  // CU_ASSERT_FALSE(fen_loads(&board, "8/8/8/8/8/8/8/K6k w - - 0 1 extra"));
+  CU_ASSERT_FALSE(fen_loads(&board, "8/8/8/8/8/8/8/K6k w - - 0 1 extra"));
   CU_ASSERT_FALSE(fen_loads(&board, "8/8/8/8/8/8/8/K6k w KQqk - 0 1"));
   CU_ASSERT_FALSE(fen_loads(&board, "8/8/8/8/8/8/11/K6k w - - 0 1"));
   CU_ASSERT_FALSE(fen_loads(&board, NULL));

@@ -1,5 +1,3 @@
-- Stocker l'état en échec ou pas de chaque roi dans la board ??
-
 ## A faire
 
 ### Core
@@ -7,14 +5,6 @@
 Notes: Polyglot Opening Books, CAISSA Book Creator, EndGame TableBases
 
 - Implémenter le protocole UCI (Universal Chess Interface) (WIP)
-  - [x] Parser go depth N. 
-  - Implémenter l'approfondissement itératif.
-  - Ajouter stop avec un mécanisme d'interruption.
-  - Ajouter go movetime
-  - Ajouter go nodes.
-  - Ajouter go infinite.
-  - Ajouter searchmoves.
-  - Ajouter go position
 
 - Créer une branche git qui explore la représentation bitboard pour la board et les pièces (__builtin_ctzll, __builtin_popcountll)
 
@@ -28,4 +18,8 @@ Notes: Polyglot Opening Books, CAISSA Book Creator, EndGame TableBases
 - 
 - Ajouter un moteur d'évaluation plus avancé (apprentissage automatique, heuristiques, etc.)
 
+### WIP
+- Protocol UCI
+  - Mettre un compteur global de nombre de positions évaluées
+  - Checker le temps restant après 1024 noeuds pour éviter de dépasser le temps alloué
 

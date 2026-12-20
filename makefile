@@ -43,5 +43,6 @@ format:
 # Binaries cleaning
 clean:
 	rm -rf bin/*
+	rm -rf ./**/*.o
 
 .PHONY: all test clean benchmark run perft uci format

@@ -44,7 +44,7 @@ static void benchmark_minmax(void) {
       color = board.meta.turn;
 
       clock_gettime(CLOCK_MONOTONIC, &start);
-      minmax_ab(&board, color, color, &ai_move, depth, -INFINITY, INFINITY,
+      minmax_ab(&board, color, color, &ai_move, depth, -MATE_SCORE, MATE_SCORE,
                 &context);
       clock_gettime(CLOCK_MONOTONIC, &end);
 

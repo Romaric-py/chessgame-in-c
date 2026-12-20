@@ -72,7 +72,7 @@ int32_t minmax_ab(ChessBoard *board, ChessColor color_max,
   // it to the table later
 
   bool max_step = (curr_color == color_max);
-  int32_t best_score = max_step ? -INFINITY : INFINITY;
+  int32_t best_score = max_step ? -MATE_SCORE : MATE_SCORE;
 
   MoveList legal_moves;
   generate_legal_moves(board, curr_color, false, &legal_moves);
@@ -200,7 +200,7 @@ int32_t evaluate_board(ChessBoard *board, ChessColor color_max,
   GameStatus st = get_game_status(board, to_move, context);
 
   if (st == GAME_CHECKMATE) {
-    int32_t mate = INFINITY + (int32_t)depth * 100;
+    int32_t mate = MATE_SCORE + (int32_t)depth * 100;
     return (to_move == color_max) ? -mate : mate;
   }
   if (st == GAME_STALEMATE || st == GAME_DRAW_50_MOVE_RULE ||

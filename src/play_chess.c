@@ -98,7 +98,7 @@ void get_ai_move(ChessBoard *board, ChessColor color, Move *move,
 
   // Outside the book: fall back to the standard Alpha-Beta search
   // minmax_ab_parallel(board, color, color, move, DEPTH, context);
-  minmax_ab(board, color, color, move, DEPTH, -INFINITY, INFINITY, context);
+  minmax_ab(board, color, color, move, DEPTH, -MATE_SCORE, MATE_SCORE, context);
 }
 
 void make_pawn_promotion(ChessBoard *board, ChessColor color, Coords pos,

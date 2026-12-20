@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include "chessboard.h"
+#include "uci.h"
 #include "fen.h"
 #include "legal_move.h"
 #include "perft.h"
@@ -12,35 +12,45 @@
 #include "utils.h"
 #include "minmax.h"
 
-
 #define BUFFER_SIZE 256
+#define DEFAULT_MOVES_TO_GO 40
+#define MAX_DEPTH 6
 #define ENGINE_NAME "aicr-engine version 0.1"
 #define AUTHOR_NAME "Ifede Assogba"
-#define SKIP_SPACES(ptr)                                                       \
-  while (*(ptr) == ' ')                                                        \
+#define SKIP_SPACES(ptr) \
+  while (*(ptr) == ' ')  \
   (ptr)++
 
-#define IF_CMD(cmd, str, body)                                                 \
-  if (strcmp(cmd, str) == 0) {                                                 \
-    body return;                                                               \
+#define SKIP_DIGITS(ptr) \
+  while (*(ptr) >= '0' && *(ptr) <= '9') \
+  (ptr)++
+
+#define IF_CMD(cmd, str, body) \
+  if (strcmp(cmd, str) == 0)   \
+  {                            \
+    body return;               \
   }
 
-#define SHOW_BOARD 1
+#define SHOW_BOARD 0
 
-void read_input(char *buffer, size_t size) {
-  if (fgets(buffer, size, stdin) == NULL) {
+void read_input(char *buffer, size_t size)
+{
+  if (fgets(buffer, size, stdin) == NULL)
+  {
     fprintf(stderr, "Error reading input\n");
     exit(EXIT_FAILURE);
   }
 }
 
-void print_help() {
+void print_help()
+{
   printf("Available commands:\n");
   printf("  help - Show this help message\n");
   printf("  quit - Exit the UCI loop\n");
 }
 
-void uci_init() {
+void uci_init()
+{
   printf("id name %s\n", ENGINE_NAME);
   printf("id author %s\n", AUTHOR_NAME);
   // TODO: Add options here
@@ -50,35 +60,54 @@ void uci_init() {
 
 void readiness() { printf("readyok\n"); }
 
-void new_game(ChessBoard *board) {
+void new_game(ChessBoard *board)
+{
   init_board(board);
   clear_transposition_table();
 }
 
-bool load_position(const char **position, ChessBoard *board) {
-  if (strncmp(*position, "startpos", 8) == 0) {
+bool load_position(const char *position, ChessBoard *board)
+{
+  if (strncmp(position, "startpos", 8) == 0)
+  {
     new_game(board);
-    *position += 8; // Move the pointer past "startpos"
-    SKIP_SPACES(*position);
+    position += 8; // Move the pointer past "startpos"
+  }
+  else if (strncmp(position, "fen", 3) == 0)
+  {
+    position += 3; // Move the pointer past "fen"
+    SKIP_SPACES(position);
+    if (!fen_loads_shift(board, &position))
+    {
+      fprintf(stderr, "Invalid FEN string\n");
+      return false;
+    }
   }
 
-  if (**position == '\0' || **position == '\n') {
+  SKIP_SPACES(position);
+  if (*position == '\0' || *position == '\n')
+  {
     return true; // No moves to process
-  } else if (strncmp(*position, "moves", 5) == 0) {
-    new_game(board);
-    char *cursor = (char *)*position + 5; // Move the pointer past "moves"
+  }
+
+  if (strncmp(position, "moves", 5) == 0)
+  {
+    char *cursor = (char *)position + 5; // Move the pointer past "moves"
     SKIP_SPACES(cursor);
 
-    while (*cursor != '\0' && *cursor != '\n') {
+    while (*cursor != '\0' && *cursor != '\n')
+    {
       char move_str[6];
 
-      if (sscanf(cursor, "%5s", move_str) != 1) {
+      if (sscanf(cursor, "%5s", move_str) != 1)
+      {
         fprintf(stderr, "Invalid move format\n");
         return false;
       }
 
       Move move = string_to_move(move_str);
-      if (!is_legal_move(board, move.src, move.dest)) {
+      if (!is_legal_move(board, move.src, move.dest))
+      {
         fprintf(stderr, "Illegal move: %s\n", move_str);
         return false;
       }
@@ -88,64 +117,174 @@ bool load_position(const char **position, ChessBoard *board) {
       SKIP_SPACES(cursor);
     }
     return true;
-  } else if (strncmp(*position, "fen", 3) == 0) {
-    *position += 3; // Move the pointer past "fen"
-    SKIP_SPACES(*position);
-    /* int fen_length = strlen(*position) - 5; // Length of the FEN string
-    if (fen_length <= 0 || fen_length >= BUFFER_SIZE) {
-      fprintf(stderr, "Invalid FEN string length\n");
-      return false;
-    }
-    strncpy(fen_str, position + 4, fen_length); 
-    fen_str[fen_length] = '\0'; // Null-terminate the FEN string */
-    fen_loads_shift(board, position);
-    printf("Loaded FEN position: %s\n", *position);
-    return true;
-  } else {
+  }
+  else
+  {
     fprintf(stderr, "Invalid position command\n");
     return false;
   }
 }
 
-void go(ChessBoard *board, char *go_params) {
-  if (go_params == NULL || strlen(go_params) == 0) {
-    // No parameters, just make a move
-    // TODO: Implement the engine's move calculation and make a move
-    printf("bestmove e2e4\n"); // Placeholder for the best move
-  } else if (strncmp(go_params, "position", 8) == 0) {
-    // make load_position and fen permissive about the end of the string
-    go_params += 8; // Skip "position"
-    SKIP_SPACES(go_params);
-    load_position((const char **)&go_params, board);
-    printf("Remaining go parameters: %s\n", go_params);
-  } else if (strncmp(go_params, "depth", 5) == 0) {
-    unsigned int depth;
-    char *depth_str = go_params + 5; // Skip "depth"
-    SKIP_SPACES(depth_str);
-    if (sscanf(depth_str, "%u", &depth) != 1 || depth <= 0) {
-      fprintf(stderr, "Invalid depth value\n");
-      return;
+void init_go_params(GoParams *params) {
+    params->wtime = -1;
+    params->btime = -1;
+    params->winc = 0;
+    params->binc = 0;
+    params->movestogo = -1;
+    params->movetime = -1;
+    params->depth = -1;
+    params->nodes = -1;
+    params->mate = -1;
+    params->infinite = false;
+}
+
+bool parse_go_params(const char *go_params_str, GoParams *params) {
+    init_go_params(params);
+    const char *cursor = go_params_str;
+    while (*cursor != '\0' && *cursor != '\n') {
+        if (strncmp(cursor, "wtime", 5) == 0) {
+            cursor += 5; // Skip "wtime"
+            SKIP_SPACES(cursor);
+            if (sscanf(cursor, "%lu", &params->wtime) != 1) {
+                return false;
+            }
+            SKIP_DIGITS(cursor);
+        } else if (strncmp(cursor, "btime", 5) == 0) {
+            cursor += 5; // Skip "btime"
+            SKIP_SPACES(cursor);
+            if (sscanf(cursor, "%lu", &params->btime) != 1) {
+                return false;
+            }
+            SKIP_DIGITS(cursor);
+        } else if (strncmp(cursor, "winc", 4) == 0) {
+            cursor += 4; // Skip "winc"
+            SKIP_SPACES(cursor);
+            if (sscanf(cursor, "%lu", &params->winc) != 1) {
+                return false;
+            }
+            SKIP_DIGITS(cursor);
+        } else if (strncmp(cursor, "binc", 4) == 0) {
+            cursor += 4; // Skip "binc"
+            SKIP_SPACES(cursor);
+            if (sscanf(cursor, "%lu", &params->binc) != 1) {
+                return false;
+            }
+            SKIP_DIGITS(cursor);
+        } else if (strncmp(cursor, "movestogo", 9) == 0) {
+            cursor += 9; // Skip "movestogo"
+            SKIP_SPACES(cursor);
+            if (sscanf(cursor, "%u", &params->movestogo) != 1) {
+                return false;
+            }
+            SKIP_DIGITS(cursor);
+        } else if (strncmp(cursor, "movetime", 8) == 0) {
+            cursor += 8; // Skip "movetime"
+            SKIP_SPACES(cursor);
+            if (sscanf(cursor, "%lu", &params->movetime) != 1) {
+                return false;
+            }
+            SKIP_DIGITS(cursor);
+        } else if (strncmp(cursor, "depth", 5) == 0) {
+            cursor += 5; // Skip "depth"
+            SKIP_SPACES(cursor);
+            if (sscanf(cursor, "%u", &params->depth) != 1) {
+                return false;
+            }
+            SKIP_DIGITS(cursor);
+        } else if (strncmp(cursor, "nodes", 5) == 0) {
+            cursor += 5; // Skip "nodes"
+            SKIP_SPACES(cursor);
+            if (sscanf(cursor, "%lu", &params->nodes) != 1) {
+                return false;
+            }
+            SKIP_DIGITS(cursor);
+        } else if (strncmp(cursor, "mate", 4) == 0) {
+            cursor += 4; // Skip "mate"
+            SKIP_SPACES(cursor);
+            if (sscanf(cursor, "%u", &params->mate) != 1) {
+                return false;
+            }
+            SKIP_DIGITS(cursor);
+        } else if (strncmp(cursor, "infinite", 8) == 0) {
+            cursor += 8; // Skip "infinite"
+            params->infinite = true;
+        } else {
+            //! Unknown parameter => Ignore
+            cursor++; // Move to the next char to avoid infinite loop
+        }
+        SKIP_SPACES(cursor);
     }
-    Move best_move;
-    //! Three fold repetition ignored for now
-    minmax_ab(board, board->meta.turn, board->meta.turn, &best_move, depth, -INFINITY, INFINITY, NULL); // add nb_visited_nodes;
-    char move_str[6];
-    move_to_string(best_move, move_str);
-    printf("bestmove %s\n", move_str);
-  } else if (strncmp(go_params, "perft", 5) == 0) {
+    return true;
+}
+
+int64_t now_ms() {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (int64_t)(ts.tv_sec * 1000 + ts.tv_nsec / 1000000);
+}
+
+void go(ChessBoard *board, char *go_params_str)
+{
+  // Handle the "perft" command separately
+  if (strncmp(go_params_str, "perft", 5) == 0)
+  {
     int depth;
-    if (sscanf(go_params, "perft %d", &depth) != 1 || depth <= 0) {
+    go_params_str += 5; // Skip "perft"
+    SKIP_SPACES(go_params_str);
+    if (sscanf(go_params_str, "%d", &depth) != 1 || depth <= 0)
+    {
       fprintf(stderr, "Invalid perft depth\n");
       return;
     }
     int nodes = perft(board, depth);
     printf("perft %d: %d nodes\n", depth, nodes);
-  } else {
-    fprintf(stderr, "Unknown go parameters: %s\n", go_params);
+    return;
   }
+
+  // Move generation
+  GoParams go_params;
+  if (!parse_go_params(go_params_str, &go_params)) {
+    fprintf(stderr, "Invalid go parameters\n");
+    return;
+  }
+
+  int depth = (go_params.depth > 0) ? go_params.depth : MAX_DEPTH;
+  int64_t time_budget = -1;
+  int safety_margin = 100;
+  
+  if (go_params.movetime >= 0) {
+    time_budget = go_params.movetime - safety_margin;
+  }
+  else if (go_params.wtime >= 0 || go_params.btime >= 0) {
+    int64_t remaining_time = (board->meta.turn == CHESS_WHITE) ? go_params.wtime : go_params.btime;
+    int64_t increment = (board->meta.turn == CHESS_WHITE) ? go_params.winc : go_params.binc;
+    int moves_to_go = (go_params.movestogo > 0) ? go_params.movestogo : DEFAULT_MOVES_TO_GO;
+    time_budget = remaining_time / moves_to_go + (increment * 3) / 4;
+    int max_time_budget = max(remaining_time - safety_margin, 10);
+    time_budget = min(time_budget, max_time_budget);
+    if (time_budget < 10 && remaining_time < 20) {
+      time_budget = 10;
+    }  
+  }
+
+  int64_t end_time = (int64_t)(now_ms() + time_budget);
+  Move best_move;
+
+  int cur_depth = 1;
+  while (cur_depth <= depth && (time_budget <= 0 || now_ms() < end_time))
+  {
+    minmax_ab(board, board->meta.turn, board->meta.turn, &best_move, (unsigned int)cur_depth, -MATE_SCORE, MATE_SCORE, NULL);
+    cur_depth++;
+    printf("info depth %d\n", cur_depth - 1);
+  }
+  char move_str[6];
+  move_to_string(best_move, move_str);
+  printf("bestmove %s\n", move_str);
+
 }
 
-void process_command(char *command, bool *is_running, ChessBoard *board) {
+void process_command(char *command, bool *is_running, ChessBoard *board)
+{
   // Quit command
   IF_CMD(command, "quit\n", *is_running = false;)
 
@@ -162,10 +301,11 @@ void process_command(char *command, bool *is_running, ChessBoard *board) {
   IF_CMD(command, "ucinewgame\n", new_game(board);)
 
   // Load position command
-  if (strncmp(command, "position", 8) == 0) {
+  if (strncmp(command, "position", 8) == 0)
+  {
     const char *position = command + 8; // Skip "position"
     SKIP_SPACES(position);
-    load_position(&position, board);
+    load_position(position, board);
     if (SHOW_BOARD)
       display_board(board); // DEBUG: Display the board after loading a position
     return;
@@ -173,32 +313,39 @@ void process_command(char *command, bool *is_running, ChessBoard *board) {
 
   // Go command
   // TODO: Implement the "go" command to start the engine's move calculation
-  if (strncmp(command, "go", 2) == 0) {
-    char *go_params = command + 3; // Skip "go "
-    go(board, go_params);
+  if (strncmp(command, "go", 2) == 0)
+  {
+    char *go_params_str = command + 2; // Skip "go"
+    SKIP_SPACES(go_params_str);
+    go(board, go_params_str);
     return;
   }
 }
 
-void uci_loop() {
+void uci_loop()
+{
   char input[BUFFER_SIZE];
   ChessBoard board;
   bool is_running = true;
 
-  while (is_running) {
+  while (is_running)
+  {
     read_input(input, BUFFER_SIZE);
     process_command(input, &is_running, &board);
-    if (!is_running) {
+    if (!is_running)
+    {
       break;
     }
+    fflush(stdout); // Ensure all output is printed before the next input
   }
 }
 
-int main() {
+int main()
+{
   srand(time(NULL));
-  printf("Starting UCI loop. Type 'quit' to exit.\n");
+  // printf("Starting UCI loop. Type 'quit' to exit.\n");
   uci_loop();
-  printf("Exiting UCI loop.\n");
+  // printf("Exiting UCI loop.\n");
 
   return EXIT_SUCCESS;
 }
