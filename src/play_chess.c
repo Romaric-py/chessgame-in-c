@@ -91,13 +91,13 @@ void choose_piece_name(char *prompt, PieceName *name) {
 void get_ai_move(ChessBoard *board, ChessColor color, Move *move,
                  GameContext *context) {
   static unsigned int move_book_counter = 0;
-  if (choose_move_from_book(board, move)) {
+  if (choose_move_from_book(board, move) &&
+      is_legal_move(board, move->src, move->dest)) {
     printf("Move chosen from book (%u) :) \n", ++move_book_counter);
     return; // Book move found and chosen
   }
 
   // Outside the book: fall back to the standard Alpha-Beta search
-  // minmax_ab_parallel(board, color, color, move, DEPTH, context);
   minmax_ab(board, color, color, move, DEPTH, -MATE_SCORE, MATE_SCORE, context);
 }
 
@@ -179,6 +179,8 @@ void play_chess(ChessColor *winner, bool *draw, FuncGetMove black_get_move,
     chess_turn(&board, curr_color, black_get_move, white_get_move, &context,
                moves_file);
 
+    increment_position_history_counter(&context.history_counter,
+                                       board.meta.hash);
     opponent_color = get_opponent_color(curr_color);
     game_status = get_game_status(&board, opponent_color, &context);
 
@@ -199,8 +201,6 @@ void play_chess(ChessColor *winner, bool *draw, FuncGetMove black_get_move,
     }
 
     curr_color = opponent_color;
-    increment_position_history_counter(&context.history_counter,
-                                       board.meta.hash);
   }
 
   free_position_history_counter(&context.history_counter);

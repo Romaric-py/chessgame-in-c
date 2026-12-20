@@ -8,19 +8,19 @@
 #include "render_tui.h"
 #include "transposition_table.h"
 #include "utils.h"
+#include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
-#define BUFFER_SIZE 256
 #define DEFAULT_MOVES_TO_GO 40
 #define MAX_DEPTH 6
 #define ENGINE_NAME "aicr-engine version 0.1"
 #define AUTHOR_NAME "Ifede Assogba"
 #define SKIP_SPACES(ptr)                                                       \
-  while (*(ptr) == ' ')                                                        \
+  while (isspace((unsigned char)*(ptr)))                                       \
   (ptr)++
 
 #define SKIP_DIGITS(ptr)                                                       \
@@ -33,13 +33,6 @@
   }
 
 #define SHOW_BOARD 0
-
-void read_input(char *buffer, size_t size) {
-  if (fgets(buffer, size, stdin) == NULL) {
-    fprintf(stderr, "Error reading input\n");
-    exit(EXIT_FAILURE);
-  }
-}
 
 void print_help() {
   printf("Available commands:\n");
@@ -80,15 +73,48 @@ bool load_position(const char *position, ChessBoard *board) {
     return true; // No moves to process
   }
 
+  /* GPT-5.6 Luna: validate move tokens before conversion to avoid assertions.
+   */
+
   if (strncmp(position, "moves", 5) == 0) {
     char *cursor = (char *)position + 5; // Move the pointer past "moves"
     SKIP_SPACES(cursor);
 
-    while (*cursor != '\0' && *cursor != '\n') {
+    while (*cursor != '\0') {
       char move_str[6];
+      size_t move_length;
 
-      if (sscanf(cursor, "%5s", move_str) != 1) {
+      while (isspace((unsigned char)*cursor)) {
+        cursor++;
+      }
+      if (*cursor == '\0') {
+        break;
+      }
+
+      char *move_start = cursor;
+      while (*cursor != '\0' && !isspace((unsigned char)*cursor)) {
+        cursor++;
+      }
+      move_length = (size_t)(cursor - move_start);
+      if ((move_length != 4 && move_length != 5) ||
+          move_length >= sizeof(move_str)) {
         fprintf(stderr, "Invalid move format\n");
+        return false;
+      }
+
+      memcpy(move_str, move_start, move_length);
+      move_str[move_length] = '\0';
+      for (size_t i = 0; i < 4; i += 2) {
+        if (move_str[i] < 'a' || move_str[i] > 'h' || move_str[i + 1] < '1' ||
+            move_str[i + 1] > '8') {
+          fprintf(stderr, "Invalid move format: %s\n", move_str);
+          return false;
+        }
+      }
+      if (move_length == 5 && move_str[4] != 'q' && move_str[4] != 'r' &&
+          move_str[4] != 'b' && move_str[4] != 'n' && move_str[4] != 'Q' &&
+          move_str[4] != 'R' && move_str[4] != 'B' && move_str[4] != 'N') {
+        fprintf(stderr, "Invalid move format: %s\n", move_str);
         return false;
       }
 
@@ -98,9 +124,6 @@ bool load_position(const char *position, ChessBoard *board) {
         return false;
       }
       make_move(board, move.src, move.dest);
-
-      cursor += strlen(move_str);
-      SKIP_SPACES(cursor);
     }
     return true;
   } else {
@@ -302,18 +325,32 @@ void process_command(char *command, bool *is_running, ChessBoard *board) {
 }
 
 void uci_loop() {
-  char input[BUFFER_SIZE];
+  char *input = NULL;
+  size_t input_capacity = 0;
   ChessBoard board;
   bool is_running = true;
 
   while (is_running) {
-    read_input(input, BUFFER_SIZE);
+    /* GPT-5.6 Luna: read full UCI commands; move histories may be long. */
+    ssize_t input_length = getline(&input, &input_capacity, stdin);
+    if (input_length == -1) {
+      if (ferror(stdin)) {
+        perror("Error reading UCI input");
+      }
+      break;
+    }
+    if (input_length >= 2 && input[input_length - 2] == '\r' &&
+        input[input_length - 1] == '\n') {
+      input[input_length - 2] = '\n';
+      input[input_length - 1] = '\0';
+    }
     process_command(input, &is_running, &board);
     if (!is_running) {
       break;
     }
     fflush(stdout); // Ensure all output is printed before the next input
   }
+  free(input);
 }
 
 int main() {
