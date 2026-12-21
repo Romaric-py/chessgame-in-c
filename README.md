@@ -4,7 +4,7 @@ A standalone chess engine written in **C** from scratch, implementing standard
 chess rules, minimax with alpha-beta pruning, Zobrist hashing, Polyglot opening
 book support, a TUI, and the Universal Chess Interface (UCI) protocol.
 
-<!-- > **Video Demo:**  Add the demo video (not done yet) link here -->
+> **Video Demo:**  https://youtu.be/_0n4AybTbkw
 
 ---
 
